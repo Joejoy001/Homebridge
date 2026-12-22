@@ -1,0 +1,143 @@
+{
+  "entities": {
+    "PropertyListing": {
+      "title": "PropertyListing",
+      "description": "Public luxury real estate listing added by an authenticated HOME BRIDGE agent.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100,
+          "description": "Display name of the residence."
+        },
+        "tagline": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 220,
+          "description": "Short architectural hook describing the residence."
+        },
+        "city": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40,
+          "description": "Nigerian city where the residence is located (e.g. Abuja, Lagos)."
+        },
+        "neighborhood": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80,
+          "description": "Neighborhood or estate name (e.g. Maitama, Old Ikoyi)."
+        },
+        "fullAddress": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 180,
+          "description": "Street address of the residence."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Private Annual Lease", "For Sale", "Now Leasing"],
+          "description": "Current listing availability status."
+        },
+        "price": {
+          "type": "number",
+          "description": "Annual lease price or sale figure in Nigerian Naira (NGN)."
+        },
+        "priceSuffix": {
+          "type": "string",
+          "enum": ["/ year", "/ month", "total"],
+          "description": "Billing suffix displayed beside the Naira price."
+        },
+        "bedrooms": {
+          "type": "integer",
+          "description": "Number of bedrooms."
+        },
+        "bathrooms": {
+          "type": "number",
+          "description": "Number of bathrooms."
+        },
+        "areaSqm": {
+          "type": "integer",
+          "description": "Interior floor area in square metres."
+        },
+        "parking": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "Parking description (e.g. 4 Cars)."
+        },
+        "description": {
+          "type": "array",
+          "description": "One to four editorial paragraphs describing the residence."
+        },
+        "highlights": {
+          "type": "array",
+          "description": "Up to eight concise property highlights."
+        },
+        "heroImage": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 500,
+          "pattern": "^https://.+",
+          "description": "HTTPS URL for the primary cover image."
+        },
+        "galleryUrls": {
+          "type": "array",
+          "description": "Up to eight additional HTTPS image URLs for gallery and walkthrough tour."
+        },
+        "walkthroughVideoUrl": {
+          "type": "string",
+          "maxLength": 500,
+          "pattern": "^(|https://.+)$",
+          "description": "Optional HTTPS URL to an MP4, YouTube, or Vimeo walkthrough video."
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the agent who created this listing."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the listing was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the listing was last updated."
+        }
+      },
+      "required": [
+        "name",
+        "tagline",
+        "city",
+        "neighborhood",
+        "fullAddress",
+        "status",
+        "price",
+        "priceSuffix",
+        "bedrooms",
+        "bathrooms",
+        "areaSqm",
+        "parking",
+        "description",
+        "highlights",
+        "heroImage",
+        "galleryUrls",
+        "walkthroughVideoUrl",
+        "ownerId",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/properties/{propertyId}": {
+      "schema": { "$ref": "#/entities/PropertyListing" },
+      "description": "Publicly readable HOME BRIDGE property listings managed by authenticated agents."
+    }
+  }
+}

@@ -3,36 +3,25 @@
 @tailwind utilities;
 
 :root {
-  /* Default brand (Atelier) — overridden at runtime by the theme switcher */
-  --ink: 19 17 14;
-  --ink-800: 31 28 24;
-  --ink-700: 45 41 35;
-  --bone: 246 244 239;
-  --sand: 233 228 218;
-  --stone-400: 168 161 150;
-  --stone-500: 138 131 120;
-  --stone-600: 107 101 92;
-  --accent: 154 133 104;
-  --accent-light: 185 165 133;
+  /* HOME BRIDGE palette: Deep Forest Green, Warm Ivory & Brushed Brass */
+  --ink: 20 38 30;           /* #14261E Deep Forest Green */
+  --ink-800: 27 50 40;       /* #1B3228 Pine Surface */
+  --ink-700: 36 64 52;       /* #244034 Canopy Shade */
+  --bone: 247 245 240;       /* #F7F5F0 Warm Ivory */
+  --sand: 236 232 223;       /* #ECE8DF Soft Linen */
+  --stone-400: 138 141 132;  /* #8A8D84 Muted Sage Grey */
+  --stone-500: 100 106 98;   /* #646A62 Secondary Slate Olive */
+  --stone-600: 78 86 78;     /* #4E564E Body Olive Charcoal */
+  --accent: 130 98 45;       /* #82622D Brushed Brass (AA on Ivory) */
+  --accent-light: 200 169 110; /* #C8A96E Soft Brass (on Forest) */
   --font-display: 'Cormorant Garamond', Georgia, serif;
   --font-sans: 'Jost', system-ui, sans-serif;
-  --demobar-h: 52px;
-}
-
-@layer base {
-  /* Smooth crossfade of brand colors when the theme switches.
-     Element-specific Tailwind transitions (utilities layer) override this. */
-  * {
-    transition-property: background-color, border-color, color, fill, stroke;
-    transition-duration: 0.6s;
-    transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
-  }
 }
 
 @layer base {
   html {
     scroll-behavior: smooth;
-    scroll-padding-top: 6rem;
+    scroll-padding-top: 5.5rem;
   }
   body {
     @apply bg-bone text-ink font-sans antialiased;
@@ -55,19 +44,14 @@
 @layer utilities {
   .reveal {
     opacity: 0;
-    transform: translateY(20px);
-    transition: opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1),
-      transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+    transform: translateY(18px);
+    transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+      transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
     will-change: opacity, transform;
   }
   .reveal.is-visible {
     opacity: 1;
     transform: none;
-  }
-  .theme-fade {
-    transition: background-color 0.8s cubic-bezier(0.22, 1, 0.36, 1),
-      color 0.8s cubic-bezier(0.22, 1, 0.36, 1),
-      border-color 0.8s cubic-bezier(0.22, 1, 0.36, 1);
   }
   .scrollbar-none {
     scrollbar-width: none;
@@ -101,8 +85,8 @@
   background: rgb(var(--sand));
 }
 ::-webkit-scrollbar-thumb {
-  background: rgb(var(--stone-400));
+  background: rgb(var(--ink) / 0.25);
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgb(var(--stone-500));
+  background: rgb(var(--ink) / 0.45);
 }

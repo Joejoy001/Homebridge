@@ -1,0 +1,106 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isSafeUrl(url) {
+      return url is string && url.size() >= 8 && url.size() <= 500 && url.matches('^https://.+');
+    }
+
+    function isOptionalSafeUrl(url) {
+      return url is string && url.size() <= 500 && (url == '' || url.matches('^https://.+'));
+    }
+
+    function isValidProperty(data) {
+      return data.keys().hasAll([
+        'name', 'tagline', 'city', 'neighborhood', 'fullAddress',
+        'status', 'price', 'priceSuffix', 'bedrooms', 'bathrooms',
+        'areaSqm', 'parking', 'description', 'highlights',
+        'heroImage', 'galleryUrls', 'walkthroughVideoUrl',
+        'ownerId', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'name', 'tagline', 'city', 'neighborhood', 'fullAddress',
+        'status', 'price', 'priceSuffix', 'bedrooms', 'bathrooms',
+        'areaSqm', 'parking', 'description', 'highlights',
+        'heroImage', 'galleryUrls', 'walkthroughVideoUrl',
+        'ownerId', 'createdAt', 'updatedAt'
+      ])
+      && data.name is string && data.name.size() >= 2 && data.name.size() <= 100
+      && data.tagline is string && data.tagline.size() >= 5 && data.tagline.size() <= 220
+      && data.city is string && data.city.size() >= 2 && data.city.size() <= 40
+      && data.neighborhood is string && data.neighborhood.size() >= 2 && data.neighborhood.size() <= 80
+      && data.fullAddress is string && data.fullAddress.size() >= 5 && data.fullAddress.size() <= 180
+      && data.status in ['Private Annual Lease', 'For Sale', 'Now Leasing']
+      && (data.price is int || data.price is float) && data.price > 0 && data.price <= 50000000000
+      && data.priceSuffix in ['/ year', '/ month', 'total']
+      && data.bedrooms is int && data.bedrooms >= 0 && data.bedrooms <= 30
+      && (data.bathrooms is int || data.bathrooms is float) && data.bathrooms >= 0 && data.bathrooms <= 40
+      && data.areaSqm is int && data.areaSqm >= 20 && data.areaSqm <= 25000
+      && data.parking is string && data.parking.size() >= 1 && data.parking.size() <= 40
+      && data.description is list && data.description.size() >= 1 && data.description.size() <= 4 && data.description[0] is string && data.description[0].size() <= 800
+      && data.highlights is list && data.highlights.size() <= 8 && (data.highlights.size() == 0 || (data.highlights[0] is string && data.highlights[0].size() <= 80))
+      && isSafeUrl(data.heroImage)
+      && data.galleryUrls is list && data.galleryUrls.size() <= 8 && (data.galleryUrls.size() == 0 || isSafeUrl(data.galleryUrls[0]))
+      && isOptionalSafeUrl(data.walkthroughVideoUrl)
+      && isValidId(data.ownerId)
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    match /properties/{propertyId} {
+      // Public property catalog (contains zero visitor PII)
+      allow get: if isValidId(propertyId);
+      allow list: if true;
+
+      allow create: if isVerifiedUser()
+        && isValidId(propertyId)
+        && isValidProperty(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(propertyId)
+        && isValidProperty(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'tagline', 'city', 'neighborhood', 'fullAddress',
+          'status', 'price', 'priceSuffix', 'bedrooms', 'bathrooms',
+          'areaSqm', 'parking', 'description', 'highlights',
+          'heroImage', 'galleryUrls', 'walkthroughVideoUrl', 'updatedAt'
+        ]);
+
+      allow delete: if isVerifiedUser()
+        && isValidId(propertyId)
+        && existing().ownerId == request.auth.uid;
+    }
+  }
+}

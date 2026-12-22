@@ -1,13 +1,13 @@
 import { useMemo, useState } from 'react';
-import { useProperty } from '../context/ThemeContext';
+import { CheckCircle2, Info } from 'lucide-react';
+import { formatNaira, formatNairaCompact } from '../config/property';
+import { usePortfolio } from '../context/PortfolioContext';
 import { Reveal } from './Reveal';
 
 type Mode = 'rent' | 'mortgage';
 
-const fmt = (n: number) =>
-  n.toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
-
 function Field({
+  id,
   label,
   value,
   min,
@@ -16,6 +16,7 @@ function Field({
   suffix,
   onChange,
 }: {
+  id: string;
   label: string;
   value: number;
   min: number;
@@ -26,38 +27,41 @@ function Field({
 }) {
   return (
     <div>
-      <div className="mb-3 flex items-baseline justify-between">
-        <label className="text-xs uppercase tracking-widest2 text-bone/60">{label}</label>
-        <span className="font-display text-2xl font-light text-bone">{suffix}</span>
+      <div className="mb-3 flex items-baseline justify-between gap-4">
+        <label htmlFor={id} className="text-xs uppercase tracking-[0.2em] text-bone/75">
+          {label}
+        </label>
+        <span className="font-display text-2xl font-light text-bone tabular-nums">{suffix}</span>
       </div>
       <input
+        id={id}
         type="range"
         min={min}
         max={max}
         step={step}
         value={value}
         onChange={(e) => onChange(Number(e.target.value))}
-        className="h-1 w-full cursor-pointer appearance-none rounded-full bg-bone/15 accent-accent-light"
+        className="h-1.5 w-full cursor-pointer appearance-none rounded-full bg-bone/20 accent-accent-light"
       />
     </div>
   );
 }
 
 export function Calculator() {
-  const property = useProperty();
+  const { activeProperty: property } = usePortfolio();
   const [mode, setMode] = useState<Mode>('rent');
 
-  // Rent affordability
-  const [income, setIncome] = useState(160000);
-  const recommended = useMemo(() => (income / 12) * 0.3, [income]);
-  const fits = recommended >= property.price;
-  const ratio = Math.round((property.price / (income / 12)) * 100);
+  // Annual Lease Affordability (NGN)
+  const [income, setIncome] = useState(320_000_000);
+  const recommendedAnnual = useMemo(() => income * 0.3, [income]);
+  const fits = recommendedAnnual >= property.price;
+  const ratio = Math.round((property.price / income) * 100);
 
-  // Mortgage
-  const [price, setPrice] = useState(8500000);
-  const [downPct, setDownPct] = useState(20);
-  const [rate, setRate] = useState(6.5);
-  const [term, setTerm] = useState(30);
+  // Purchase & Mortgage Estimate (NGN)
+  const [price, setPrice] = useState(1_200_000_000);
+  const [downPct, setDownPct] = useState(30);
+  const [rate, setRate] = useState(18);
+  const [term, setTerm] = useState(15);
 
   const monthly = useMemo(() => {
     const principal = price * (1 - downPct / 100);
@@ -68,85 +72,91 @@ export function Calculator() {
   }, [price, downPct, rate, term]);
 
   return (
-    <section id="calculator" className="bg-ink py-24 lg:py-36">
+    <section id="calculator" className="bg-ink py-24 lg:py-32">
       <div className="mx-auto max-w-6xl px-6 lg:px-10">
         <Reveal className="mb-12 text-center">
-          <span className="text-xs font-medium uppercase tracking-widest2 text-accent-light">
-            Plan Your Move
+          <span className="text-xs font-medium uppercase tracking-[0.24em] text-accent-light">
+            Plan Your Move · NGN (₦)
           </span>
           <h2 className="mt-4 font-display text-4xl font-light text-bone sm:text-5xl">
             Understand the numbers.
           </h2>
         </Reveal>
 
-        <Reveal className="mx-auto mb-12 flex w-fit rounded-full border border-bone/15 p-1">
+        <Reveal className="mx-auto mb-12 flex w-fit border border-bone/20 p-1">
           {(['rent', 'mortgage'] as Mode[]).map((m) => (
             <button
               key={m}
+              type="button"
               onClick={() => setMode(m)}
-              className={`rounded-full px-7 py-2.5 text-xs font-medium uppercase tracking-widest2 transition-all duration-500 ease-lux ${
-                mode === m ? 'bg-bone text-ink' : 'text-bone/60 hover:text-bone'
+              className={`whitespace-nowrap px-6 py-2.5 text-xs font-medium uppercase tracking-[0.18em] transition-colors duration-200 ${
+                mode === m ? 'bg-bone text-ink' : 'text-bone/75 hover:text-bone'
               }`}
             >
-              {m === 'rent' ? 'Lease Affordability' : 'Mortgage Estimate'}
+              {m === 'rent' ? 'Annual Lease' : 'Mortgage Estimate'}
             </button>
           ))}
         </Reveal>
 
-        <div className="grid items-stretch gap-px overflow-hidden rounded-sm border border-bone/10 bg-bone/10 lg:grid-cols-5">
-          {/* Inputs */}
+        <div className="grid items-stretch gap-px overflow-hidden border border-bone/15 bg-bone/15 lg:grid-cols-5">
           <Reveal className="bg-ink p-8 lg:col-span-3 lg:p-12">
             {mode === 'rent' ? (
               <div className="space-y-10">
                 <Field
+                  id="calc-income"
                   label="Household annual income"
                   value={income}
-                  min={60000}
-                  max={1500000}
-                  step={5000}
-                  suffix={fmt(income)}
+                  min={80_000_000}
+                  max={1_000_000_000}
+                  step={10_000_000}
+                  suffix={formatNaira(income)}
                   onChange={setIncome}
                 />
-                <p className="text-sm leading-relaxed text-bone/45">
-                  Most leasing standards recommend allocating no more than 30% of gross monthly income
-                  toward rent. Slide to see how {property.name} fits within your budget.
+                <p className="text-sm leading-relaxed text-bone/70">
+                  Leases in Maitama, Abuja are structured annually. A common private-client
+                  guideline allocates no more than 30% of gross annual income toward rent. Adjust
+                  the slider to see how {property.name} compares to your target budget.
                 </p>
               </div>
             ) : (
               <div className="space-y-9">
                 <Field
-                  label="Purchase price"
+                  id="calc-price"
+                  label="Property price"
                   value={price}
-                  min={2000000}
-                  max={20000000}
-                  step={100000}
-                  suffix={fmt(price)}
+                  min={350_000_000}
+                  max={3_500_000_000}
+                  step={50_000_000}
+                  suffix={formatNairaCompact(price)}
                   onChange={setPrice}
                 />
                 <Field
-                  label="Down payment"
+                  id="calc-down"
+                  label="Equity contribution"
                   value={downPct}
-                  min={5}
+                  min={20}
                   max={60}
                   step={1}
                   suffix={`${downPct}%`}
                   onChange={setDownPct}
                 />
                 <Field
-                  label="Interest rate"
+                  id="calc-rate"
+                  label="Annual interest rate"
                   value={rate}
-                  min={2}
-                  max={10}
-                  step={0.1}
+                  min={8}
+                  max={28}
+                  step={0.5}
                   suffix={`${rate.toFixed(1)}%`}
                   onChange={setRate}
                 />
                 <Field
-                  label="Loan term"
+                  id="calc-term"
+                  label="Repayment tenure"
                   value={term}
-                  min={10}
-                  max={30}
-                  step={5}
+                  min={5}
+                  max={20}
+                  step={1}
                   suffix={`${term} yrs`}
                   onChange={setTerm}
                 />
@@ -154,58 +164,67 @@ export function Calculator() {
             )}
           </Reveal>
 
-          {/* Result */}
-          <Reveal delay={120} className="flex flex-col justify-center bg-ink-800 p-8 lg:col-span-2 lg:p-12">
+          <Reveal
+            delay={100}
+            className="flex flex-col justify-center bg-ink-800 p-8 lg:col-span-2 lg:p-12"
+          >
             {mode === 'rent' ? (
               <>
-                <span className="text-xs uppercase tracking-widest2 text-bone/50">
-                  Recommended monthly budget
+                <span className="text-xs uppercase tracking-[0.2em] text-bone/70">
+                  Recommended annual budget
                 </span>
-                <span className="mt-3 font-display text-5xl font-light text-bone">
-                  {fmt(recommended)}
+                <span className="mt-3 font-display text-4xl font-light text-bone tabular-nums sm:text-5xl">
+                  {formatNaira(recommendedAnnual)}
                 </span>
-                <div className="my-7 h-px w-full bg-bone/10" />
-                <span className="text-xs uppercase tracking-widest2 text-bone/50">This residence</span>
-                <span className="mt-2 font-display text-3xl font-light text-accent-light">
-                  {fmt(property.price)} <span className="text-base text-bone/40">/ mo</span>
+                <div className="my-7 h-px w-full bg-bone/15" />
+                <span className="text-xs uppercase tracking-[0.2em] text-bone/70">
+                  This residence
+                </span>
+                <span className="mt-2 font-display text-3xl font-light text-accent-light tabular-nums">
+                  {formatNaira(property.price)} <span className="text-base text-bone/65">/ yr</span>
                 </span>
                 <div
-                  className={`mt-8 inline-flex w-fit items-center gap-2 rounded-full border px-4 py-2 text-xs font-medium uppercase tracking-widest2 ${
-                    fits
-                      ? 'border-accent-light/50 bg-accent-light/10 text-accent-light'
-                      : 'border-bone/25 bg-bone/5 text-bone/70'
+                  className={`mt-7 flex items-center gap-2.5 border-t border-bone/15 pt-5 text-xs font-medium uppercase tracking-[0.16em] ${
+                    fits ? 'text-accent-light' : 'text-bone/85'
                   }`}
                 >
-                  <span className="h-1.5 w-1.5 rounded-full bg-current" />
-                  {fits ? 'Comfortably within budget' : 'Above 30% guideline'}
+                  {fits ? (
+                    <CheckCircle2 size={16} className="shrink-0 text-accent-light" />
+                  ) : (
+                    <Info size={16} className="shrink-0 text-bone/75" />
+                  )}
+                  <span>{fits ? 'Within 30% guideline' : 'Above 30% guideline'}</span>
                 </div>
-                <p className="mt-4 text-xs text-bone/40">
-                  At this income, the lease represents ~{ratio}% of monthly gross.
+                <p className="mt-3 text-xs text-bone/65 tabular-nums">
+                  At this income, the annual lease represents ~{ratio}% of gross earnings.
                 </p>
               </>
             ) : (
               <>
-                <span className="text-xs uppercase tracking-widest2 text-bone/50">
+                <span className="text-xs uppercase tracking-[0.2em] text-bone/70">
                   Estimated monthly payment
                 </span>
-                <span className="mt-3 font-display text-5xl font-light text-bone">{fmt(monthly)}</span>
-                <div className="my-7 h-px w-full bg-bone/10" />
-                <dl className="space-y-3 text-sm">
-                  <div className="flex justify-between text-bone/60">
-                    <dt>Down payment</dt>
-                    <dd className="text-bone">{fmt(price * (downPct / 100))}</dd>
+                <span className="mt-3 font-display text-4xl font-light text-bone tabular-nums sm:text-5xl">
+                  {formatNaira(monthly)}
+                </span>
+                <div className="my-7 h-px w-full bg-bone/15" />
+                <dl className="space-y-3 text-sm tabular-nums">
+                  <div className="flex justify-between gap-4 text-bone/70">
+                    <dt>Equity deposit</dt>
+                    <dd className="text-bone">{formatNairaCompact(price * (downPct / 100))}</dd>
                   </div>
-                  <div className="flex justify-between text-bone/60">
-                    <dt>Loan amount</dt>
-                    <dd className="text-bone">{fmt(price * (1 - downPct / 100))}</dd>
+                  <div className="flex justify-between gap-4 text-bone/70">
+                    <dt>Financed amount</dt>
+                    <dd className="text-bone">{formatNairaCompact(price * (1 - downPct / 100))}</dd>
                   </div>
-                  <div className="flex justify-between text-bone/60">
-                    <dt>Total of payments</dt>
-                    <dd className="text-bone">{fmt(monthly * term * 12)}</dd>
+                  <div className="flex justify-between gap-4 text-bone/70">
+                    <dt>Total repaid</dt>
+                    <dd className="text-bone">{formatNairaCompact(monthly * term * 12)}</dd>
                   </div>
                 </dl>
-                <p className="mt-6 text-xs text-bone/40">
-                  Principal & interest only. Taxes, insurance and HOA not included.
+                <p className="mt-6 text-xs text-bone/65">
+                  Principal &amp; interest only. Excludes legal, agency, survey, and C of O
+                  perfection fees.
                 </p>
               </>
             )}
